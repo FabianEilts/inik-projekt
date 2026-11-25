@@ -28,8 +28,8 @@
 
 U8G2_SSD1306_64X48_ER_F_HW_I2C display(U8G2_R0, U8X8_PIN_NONE);
 
-const int PIN_SCHW = 4;  // schwarz
-const int PIN_ROT  = 5;  // rot
+const int PIN_SCHW = 5;  // schwarz
+const int PIN_ROT  = 4;  // rot
 const int PIN_LED  = 7;  // RGB-LED
 
 Adafruit_NeoPixel led(1, PIN_LED, NEO_GRB + NEO_KHZ800);
