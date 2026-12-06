@@ -134,8 +134,30 @@ void sendeSeite() {
 
   seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
 
+  seite += "<p><a href='/start'>Start</a> | <a href='/weiter'>Weiter</a></p>";
+
   seite += "</body></html>";
   server.send(200, "text/html", seite);
+}
+
+void pageUp() {
+  menuIndex = (menuIndex + 1) % 3;
+}
+
+void pageStart() {
+  menuIndex = 0;
+}
+
+void handlePageUp() {
+  pageUp();
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
+void handlePageStart() {
+  pageStart();
+  server.sendHeader("Location", "/");
+  server.send(303);
 }
 
 void setup() {
@@ -180,6 +202,8 @@ void setup() {
 
   // ---------- Webserver starten ----------
   server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
+  server.on("/weiter", handlePageUp);
+  server.on("/start", handlePageStart);
   server.begin();
 
   messen();
@@ -190,11 +214,11 @@ void loop() {
   server.handleClient();        // Hat ein Browser angefragt? Dann antworten.
 
   if (digitalRead(TASTER_SCHWARZ) == LOW) {
-    menuIndex = (menuIndex + 1) % 3;
+    pageUp();
     delay(200);
   }
   if (digitalRead(TASTER_ROT) == LOW) {
-    menuIndex = 0;
+    pageStart();
     delay(200);
   }
   if (menuIndex != letzterIndex) {
