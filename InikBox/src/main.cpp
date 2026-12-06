@@ -51,12 +51,18 @@ Adafruit_AHTX0  aht;
 Adafruit_BMP280 bmp;
 WebServer server(80);        // 80 ist der uebliche Port fuer Webseiten
 
+const int TASTER_SCHWARZ = 5;   // weiter
+const int TASTER_ROT     = 4;   // zurueck
+
 float temperatur = 0;        // Grad Celsius
 float feuchte    = 0;        // Prozent relative Luftfeuchte - noch nicht gemessen
 float druck      = 0;        // Hektopascal                  - noch nicht gemessen
 
 unsigned long letzteMessung = 0;
 const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
+
+int menuIndex = 0;
+int letzterIndex = -1;
 
 // ---------- Eingabe ----------
 void messen() {
@@ -72,18 +78,32 @@ void messen() {
 // ---------- Ausgabe 1: Display ----------
 void zeigeAufDisplay() {
   display.clearBuffer();
-  display.setFont(u8g2_font_6x10_tf);
+
+  display.setFont(u8g2_font_5x8_tf);
   display.setCursor(0, 10);
-  display.print(temperatur, 1);
-  display.print(" C");
+  display.print(menuIndex + 1);
+  display.print(" / 3");
 
-  display.setCursor(0, 21);
-  display.print(feuchte, 1);
-  display.print(" %");
-
-  display.setCursor(0, 32);
-  display.print(druck, 1);
-  display.print(" hPa");
+  display.setFont(u8g2_font_6x10_tf);
+  if (menuIndex == 0) {
+    display.setCursor(0, 20);
+    display.print("Temperatur");
+    display.setCursor(0, 30);
+    display.print(temperatur, 1);
+    display.print(" C");
+  } else if (menuIndex == 1) {
+    display.setCursor(0, 20);
+    display.print("Luftfeuchte");
+    display.setCursor(0, 30);
+    display.print(feuchte, 1);
+    display.print(" %");
+  } else if (menuIndex == 2) {
+    display.setCursor(0, 20);
+    display.print("Luftdruck");
+    display.setCursor(0, 30);
+    display.print(druck, 1);
+    display.print(" hPa");
+  }
 
   display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
   display.setCursor(0, 46);
@@ -107,6 +127,11 @@ void sendeSeite() {
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
 
   seite += "<p>Luftfeuchte: " + String(feuchte, 1) + " %</p>";
+
+  if (feuchte < 30 || feuchte > 60) {
+    seite += "<p style='color:red'>Warnung: Luftfeuchte ausserhalb des Bereichs 30-60%</p>";
+  }
+
   seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
 
   seite += "</body></html>";
@@ -116,6 +141,8 @@ void sendeSeite() {
 void setup() {
   Serial.begin(115200);
   Wire.begin(8, 10);
+  pinMode(TASTER_SCHWARZ, INPUT_PULLUP);
+  pinMode(TASTER_ROT, INPUT_PULLUP);
 
   display.begin();
   display.clearBuffer();
@@ -162,9 +189,21 @@ void setup() {
 void loop() {
   server.handleClient();        // Hat ein Browser angefragt? Dann antworten.
 
+  if (digitalRead(TASTER_SCHWARZ) == LOW) {
+    menuIndex = (menuIndex + 1) % 3;
+    delay(200);
+  }
+  if (digitalRead(TASTER_ROT) == LOW) {
+    menuIndex = 0;
+    delay(200);
+  }
+  if (menuIndex != letzterIndex) {
+    letzterIndex = menuIndex;
+  }
+
   if (millis() - letzteMessung >= MESS_ABSTAND) {
     letzteMessung = millis();
     messen();
-    zeigeAufDisplay();
   }
+  zeigeAufDisplay();
 }
