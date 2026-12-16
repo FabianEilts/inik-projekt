@@ -61,8 +61,11 @@ float druck      = 0;        // Hektopascal                  - noch nicht gemess
 unsigned long letzteMessung = 0;
 const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
 
+int totalMenuPages = 3;
 int menuIndex = 0;
 int letzterIndex = -1;
+
+String websiteText = "";
 
 // ---------- Eingabe ----------
 void messen() {
@@ -82,7 +85,8 @@ void zeigeAufDisplay() {
   display.setFont(u8g2_font_5x8_tf);
   display.setCursor(0, 10);
   display.print(menuIndex + 1);
-  display.print(" / 3");
+  display.print(" / ");
+  display.print(totalMenuPages);
 
   display.setFont(u8g2_font_6x10_tf);
   if (menuIndex == 0) {
@@ -103,6 +107,28 @@ void zeigeAufDisplay() {
     display.setCursor(0, 30);
     display.print(druck, 1);
     display.print(" hPa");
+  } else if (menuIndex == 3) {
+    display.setCursor(0, 20);
+    display.print("Nachricht: ");
+    if (display.getUTF8Width(websiteText.c_str()) > 10) {
+      String firstLine = websiteText.substring(0, 10);
+      String secondLine = websiteText.substring(10, 20);
+    
+      display.setCursor(0, 30);
+      display.print(firstLine);
+
+      if (display.getUTF8Width(secondLine.c_str()) > 10) {
+        secondLine.setCharAt(7, '[');
+        secondLine.setCharAt(8, '.');
+        secondLine.setCharAt(9, ']');
+      }
+
+      display.setCursor(0, 40);
+      display.print(secondLine);
+    } else {
+      display.setCursor(0, 30);
+      display.print(websiteText);
+    }
   }
 
   display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
@@ -121,7 +147,7 @@ void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
   seite += "<meta charset='utf-8'>";
   seite += "<meta name='viewport' content='width=device-width'>";
-  seite += "<meta http-equiv='refresh' content='10'>";   // alle 10 s neu laden
+  //seite += "<meta http-equiv='refresh' content='10'>";   // alle 10 s neu laden
   seite += "<title>IniK-Box</title></head><body>";
   seite += "<h1>Meine IniK-Box</h1>";
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
@@ -136,12 +162,18 @@ void sendeSeite() {
 
   seite += "<p><a href='/start'>Start</a> | <a href='/weiter'>Weiter</a></p>";
 
+  if (websiteText != "") {
+    seite += "<p>Nachricht auf der Box: " + websiteText + "</p>";
+  }
+
+  seite += "<form action='/nachricht' method='post'><input name='text' maxlength='40'><button>Senden</button></form>";
+
   seite += "</body></html>";
   server.send(200, "text/html", seite);
 }
 
 void pageUp() {
-  menuIndex = (menuIndex + 1) % 3;
+  menuIndex = (menuIndex + 1) % totalMenuPages;
 }
 
 void pageStart() {
@@ -160,6 +192,24 @@ void handlePageStart() {
   server.send(303);
 }
 
+void nimmNachricht() {
+  websiteText = server.arg("text");
+  
+  totalMenuPages = 4;
+  menuIndex = 3;
+
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
+void initializeWebserver() {
+  server.on("/", sendeSeite);
+  server.on("/weiter", handlePageUp);
+  server.on("/start", handlePageStart);
+  server.on("/nachricht", HTTP_POST, nimmNachricht);
+  server.begin();
+}
+
 void setup() {
   Serial.begin(115200);
   Wire.begin(8, 10);
@@ -167,6 +217,7 @@ void setup() {
   pinMode(TASTER_ROT, INPUT_PULLUP);
 
   display.begin();
+  display.enableUTF8Print();
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 20);
@@ -200,11 +251,7 @@ void setup() {
     Serial.println("Keine Verbindung - WLAN-Name und Passwort in zugangsdaten.h pruefen");
   }
 
-  // ---------- Webserver starten ----------
-  server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
-  server.on("/weiter", handlePageUp);
-  server.on("/start", handlePageStart);
-  server.begin();
+  initializeWebserver();
 
   messen();
   zeigeAufDisplay();
