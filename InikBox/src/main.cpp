@@ -45,6 +45,8 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include "zugangsdaten.h"
+#include "ueberSeite.h"
+#include "boxPicture.h"
 
 U8G2_SSD1306_64X48_ER_F_HW_I2C display(U8G2_R0, U8X8_PIN_NONE);
 Adafruit_AHTX0  aht;
@@ -204,7 +206,9 @@ void sendeUeber() {
   String seite = "<!DOCTYPE html><html><head>";
   seite += "<meta charset='utf-8'>";
   seite += "<meta name='viewport' content='width=device-width'>";
+  seite += ueberSeiteStyle();
   seite += "<title>IniK-Box</title></head><body>";
+  seite += boxImage();
   seite += "<h1>Über diese Box</h1>";
   seite += "<h2>Steckbrief</h2>";
   seite += "<p>Zu hohe Luftfeuchtigkeit und schlechte Durchlüftung im Schlafzimmer verschlechtern den Schlaf und begünstigen Schimmel, was sich ohne Luftqualitätsmessung oder zentrale Anbindung oft zu spät zeigt. Davon profitiert vor allem man selbst durch besseren Schlaf sowie Vermieter und Allergiker durch weniger Schimmel und verbrauchte Luft. Die erweiterte Box erfasst Temperatur, Luftfeuchtigkeit und CO2 in Echtzeit, zeigt Werte und Warnungen direkt an, schlägt Alarm und überträgt alles per Matter-over-Thread ins Home-Assistant-Dashboard. Im Gegensatz zur Kaufhaus-Wetterstation verbindet sie damit Luftqualität, Smart-Home-Anbindung und Warnungen mit flexibler Eigenbau-Anpassbarkeit</p>";
