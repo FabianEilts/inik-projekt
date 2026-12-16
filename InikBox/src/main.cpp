@@ -133,11 +133,7 @@ void zeigeAufDisplay() {
 
   display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
   display.setCursor(0, 46);
-  if (WiFi.status() == WL_CONNECTED) {
-    display.print(WiFi.localIP());
-  } else {
-    display.print("kein WLAN");
-  }
+  display.print(WiFi.softAPIP());
   display.sendBuffer();
 }
 
@@ -167,6 +163,8 @@ void sendeSeite() {
   }
 
   seite += "<form action='/nachricht' method='post'><input name='text' maxlength='40'><button>Senden</button></form>";
+
+  seite += "<p><a href='/ueber'>Über die IniK-Box</a></p>";
 
   seite += "</body></html>";
   server.send(200, "text/html", seite);
@@ -202,11 +200,27 @@ void nimmNachricht() {
   server.send(303);
 }
 
+void sendeUeber() {
+  String seite = "<!DOCTYPE html><html><head>";
+  seite += "<meta charset='utf-8'>";
+  seite += "<meta name='viewport' content='width=device-width'>";
+  seite += "<title>IniK-Box</title></head><body>";
+  seite += "<h1>Über diese Box</h1>";
+  seite += "<h2>Steckbrief</h2>";
+  seite += "<p>Zu hohe Luftfeuchtigkeit und schlechte Durchlüftung im Schlafzimmer verschlechtern den Schlaf und begünstigen Schimmel, was sich ohne Luftqualitätsmessung oder zentrale Anbindung oft zu spät zeigt. Davon profitiert vor allem man selbst durch besseren Schlaf sowie Vermieter und Allergiker durch weniger Schimmel und verbrauchte Luft. Die erweiterte Box erfasst Temperatur, Luftfeuchtigkeit und CO2 in Echtzeit, zeigt Werte und Warnungen direkt an, schlägt Alarm und überträgt alles per Matter-over-Thread ins Home-Assistant-Dashboard. Im Gegensatz zur Kaufhaus-Wetterstation verbindet sie damit Luftqualität, Smart-Home-Anbindung und Warnungen mit flexibler Eigenbau-Anpassbarkeit</p>";
+  seite += "<h2>Ziele</h2>";
+  seite += "<p><ul><li>Aktuelle Temperatur und Luftfeuchtigkeit in Echtzeit messen</li><li>Gemessene Daten über ein Display ausgeben</li><li>Akustische Warnung bei Schwellwert-Überschreitung ausgeben und Warnung aufs Handy</li><li>Luftqualität messen und bewerten</li><li>Messwerte zentral in Home Assistant abrufen</li></ul></p>";
+  seite += "<p><a href='/'>Zurück zur Startseite</a></p>";
+  seite += "</body></html>";
+  server.send(200, "text/html", seite);
+}
+
 void initializeWebserver() {
   server.on("/", sendeSeite);
   server.on("/weiter", handlePageUp);
   server.on("/start", handlePageStart);
   server.on("/nachricht", HTTP_POST, nimmNachricht);
+  server.on("/ueber", sendeUeber);
   server.begin();
 }
 
@@ -227,29 +241,8 @@ void setup() {
   if (!aht.begin())     Serial.println("AHT20 meldet sich nicht (0x38)");
   if (!bmp.begin(0x77)) Serial.println("BMP280 meldet sich nicht (0x77)");
 
-  // ---------- ins WLAN ----------
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WLAN_NAME, WLAN_PASSWORT);
-  // Verbindet sich deine Box nicht, entferne die beiden // vor der
-  // naechsten Zeile. Sie senkt die Sendeleistung; bei manchen C3-Mini-
-  // Platinen klappt die Verbindung erst dann.
-  // WiFi.setTxPower(WIFI_POWER_8_5dBm);
-
-  Serial.print("Verbinde mit ");
-  Serial.println(WLAN_NAME);
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 20000) {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println();
-
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("Adresse: http://");
-    Serial.println(WiFi.localIP());
-  } else {
-    Serial.println("Keine Verbindung - WLAN-Name und Passwort in zugangsdaten.h pruefen");
-  }
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(WLAN_NAME, WLAN_PASSWORT);
 
   initializeWebserver();
 
